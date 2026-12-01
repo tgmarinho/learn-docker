@@ -81,8 +81,9 @@ docker push ghcr.io/SEU_USUARIO/learn-docker:1.0
 ```
 
 O pacote aparece em `github.com/SEU_USUARIO?tab=packages`.
-Por padrão ele é privado.
+Publicado manualmente assim, ele nasce privado.
 Para deixar público: página do pacote > Package settings > Change visibility.
+Já um pacote publicado pelo GitHub Actions de um repositório fica vinculado a ele e herda a sua visibilidade.
 
 > Neste repo, quem publica no GHCR é o GitHub Actions automaticamente.
 > Veja o próximo módulo.
