@@ -1,0 +1,41 @@
+# Ambiente de desenvolvimento: app + Postgres.
+# Suba com: docker compose up -d --build
+services:
+  app:
+    build: .
+    image: learn-docker:dev
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      APP_NAME: learn-docker-compose
+      DATABASE_URL: postgres://app:app@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  db-data:
+
+networks:
+  backend:
