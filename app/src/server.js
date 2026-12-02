@@ -28,7 +28,11 @@ function readDatabaseUrl() {
 }
 
 const databaseUrl = readDatabaseUrl();
-const pool = databaseUrl ? new Pool({ connectionString: databaseUrl }) : null;
+// connectionTimeoutMillis evita que uma requisição fique presa no timeout de TCP (minutos)
+// quando o banco ainda não existe ou está inacessível.
+const pool = databaseUrl
+  ? new Pool({ connectionString: databaseUrl, connectionTimeoutMillis: 5000 })
+  : null;
 
 let memoryVisits = 0;
 

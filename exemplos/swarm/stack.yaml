@@ -1,0 +1,101 @@
+# Stack da app no Docker Swarm: app (3 réplicas) + Postgres, com secrets, config e rede overlay.
+#
+# Antes do deploy (dentro do manager):
+#   docker node update --label-add db=true worker1
+#   printf 'S3nh4-F0rte' | docker secret create db_password -
+#   printf 'postgres://app:S3nh4-F0rte@db:5432/app' | docker secret create database_url -
+#
+# Deploy:
+#   docker stack deploy -c /lab/exemplos/swarm/stack.yaml app
+services:
+  app:
+    # Troque a imagem sem editar o arquivo: APP_IMAGE=... docker stack deploy ...
+    image: ${APP_IMAGE:-ghcr.io/tgmarinho/learn-docker:latest}
+    ports:
+      - "8080:3000"
+    environment:
+      APP_NAME: learn-docker-swarm
+      # A app lê a string de conexão do arquivo que o Swarm monta em /run/secrets.
+      DATABASE_URL_FILE: /run/secrets/database_url
+    secrets:
+      - database_url
+    networks:
+      - backend
+    # Sobrescreve o HEALTHCHECK da imagem: dá até 60s para a app conectar no banco
+    # antes de as falhas contarem. Sem isso, o Swarm mata a task durante o start.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+        reservations:
+          memory: 64M
+      restart_policy:
+        # "any" para serviços que devem ficar sempre no ar.
+        # Com "on-failure", uma task que sai com código 0 nunca é recriada.
+        condition: any
+        delay: 5s
+      update_config:
+        parallelism: 1
+        delay: 5s
+        order: start-first
+        failure_action: rollback
+        monitor: 20s
+      rollback_config:
+        parallelism: 1
+        order: start-first
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_DB: app
+      # A imagem oficial do Postgres aceita a variável com sufixo _FILE.
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    configs:
+      - source: db_init
+        target: /docker-entrypoint-initdb.d/01-init.sql
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        # O volume é local ao nó: fixe o banco sempre no mesmo nó.
+        constraints:
+          - node.labels.db == true
+      restart_policy:
+        condition: any
+
+secrets:
+  db_password:
+    external: true
+  database_url:
+    external: true
+
+configs:
+  db_init:
+    file: ./init.sql
+
+volumes:
+  db-data:
+
+networks:
+  backend:
+    driver: overlay

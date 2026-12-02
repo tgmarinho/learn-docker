@@ -47,6 +47,12 @@ Todos os comandos de prática foram executados e validados antes de entrar no cu
 | 18 | [Rootless, seccomp e AppArmor](avancado/18-rootless-seccomp-apparmor.md) | Perfis seccomp, perigos do `--privileged`, user namespaces, Docker rootless e AppArmor |
 | 19 | [Redes a fundo](avancado/19-redes-a-fundo.md) | Drivers, veth/bridge/DNAT por dentro, DNS 127.0.0.11, aliases, redes `internal`, tcpdump com netshoot, IPv6 e address pools |
 | 20 | [Deploy sem downtime](avancado/20-deploy-sem-downtime.md) | Recreate, rolling, blue-green e canary; proxy com health check ativo, graceful shutdown, expand/contract e rollback, com lab provando zero erros |
+| 21 | [Swarm: conceitos e cluster local](avancado/21-swarm-conceitos-e-cluster.md) | Managers, workers, Raft e quórum, quando usar Swarm vs Kubernetes, cluster de 3 nós com Docker-in-Docker |
+| 22 | [Swarm: services e routing mesh](avancado/22-swarm-services-e-routing-mesh.md) | `docker service`, réplicas, modo global, routing mesh, autocura, constraints e drain |
+| 23 | [Swarm: stacks, secrets e configs](avancado/23-swarm-stacks-secrets-configs.md) | `docker stack deploy`, rede overlay, registry interno, secrets como arquivo, configs, banco fixado num nó |
+| 24 | [Swarm: rolling update, rollback e HA](avancado/24-swarm-rolling-update-e-ha.md) | `update_config`, rolling update sem downtime, rollback automático por healthcheck, falha de nó e perda de quórum |
+| 25 | [Swarm em produção](avancado/25-swarm-em-producao.md) | Portas e firewall, managers drenados, rotação de tokens e CA, autolock, backup do Raft, Traefik com labels, checklist |
+| 26 | [Ponte para Kubernetes](avancado/26-ponte-para-kubernetes.md) | Equivalências Swarm para Kubernetes, manifests da app, k3s em container, rolling update e `rollout undo` |
 
 Extra: [Cheatsheet](CHEATSHEET.md) com os comandos do dia a dia.
 

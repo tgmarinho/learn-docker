@@ -59,6 +59,23 @@ docker push ghcr.io/usuario/app:1.0
 docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/usuario/app:1.0 --push .
 ```
 
+## Swarm
+
+```bash
+docker swarm init                     # vira manager
+docker swarm join-token worker        # comando para os workers entrarem
+docker node ls                        # nós do cluster
+docker node update --availability drain NOME
+docker service create --name web --replicas 3 -p 8080:3000 IMAGEM
+docker service ls / ps web / logs web
+docker service scale web=5
+docker service update --image IMAGEM:2 web
+docker service rollback web
+printf 'valor' | docker secret create nome -
+docker stack deploy -c stack.yaml app
+docker stack services app / ps app / rm app
+```
+
 ## Limpeza
 
 ```bash

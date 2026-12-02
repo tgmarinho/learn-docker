@@ -1,0 +1,95 @@
+# Postgres no Kubernetes: equivalente ao serviço "db" do exemplos/swarm/stack.yaml.
+#
+#   Swarm secret       -> Secret
+#   Swarm config       -> ConfigMap
+#   volume nomeado     -> PersistentVolumeClaim (via volumeClaimTemplates)
+#   healthcheck        -> readinessProbe / livenessProbe
+#   nome do serviço    -> Service (DNS interno "db")
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db
+type: Opaque
+stringData:
+  password: S3nh4-F0rte
+  database_url: postgres://app:S3nh4-F0rte@db:5432/app
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-init
+data:
+  01-init.sql: |
+    CREATE TABLE IF NOT EXISTS app_info (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    INSERT INTO app_info (key, value)
+    VALUES ('origem', 'criado pelo ConfigMap db-init')
+    ON CONFLICT (key) DO NOTHING;
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+spec:
+  selector:
+    app: db
+  ports:
+    - port: 5432
+---
+# StatefulSet: para apps com estado, cada réplica tem identidade e disco próprios.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          env:
+            - name: POSTGRES_USER
+              value: app
+            - name: POSTGRES_DB
+              value: app
+            - name: POSTGRES_PASSWORD_FILE
+              value: /run/secrets/db/password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "app", "-d", "app"]
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: secrets
+              mountPath: /run/secrets/db
+              readOnly: true
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: secrets
+          secret:
+            secretName: db
+        - name: init
+          configMap:
+            name: db-init
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
