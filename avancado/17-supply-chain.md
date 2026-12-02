@@ -53,7 +53,7 @@ docker build --build-arg APP_VERSION=1.2.0 -t learn-docker:1.2.0 .
 
 ```bash
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-  aquasec/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed learn-docker:1.2.0
+  aquasec/trivy:0.77.0 image --severity HIGH,CRITICAL --ignore-unfixed learn-docker:1.2.0
 ```
 
 - `-v /var/run/docker.sock...`: deixa o Trivy ler a imagem do seu Docker local.
@@ -81,7 +81,7 @@ Para usar como portão de qualidade (no CI, por exemplo), use `--exit-code`:
 
 ```bash
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-  aquasec/trivy:latest image --severity CRITICAL --ignore-unfixed --exit-code 1 learn-docker:1.2.0
+  aquasec/trivy:0.77.0 image --severity CRITICAL --ignore-unfixed --exit-code 1 learn-docker:1.2.0
 echo "exit code: $?"   # 0 = passou, 1 = tem CRITICAL com correção
 ```
 
@@ -102,14 +102,14 @@ docker scout recommendations learn-docker:1.2.0   # sugere uma imagem base melho
 ```bash
 # Tabela no terminal
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-  anchore/syft:latest learn-docker:1.2.0 -q -o table | head
+  anchore/syft:v1.57.2 learn-docker:1.2.0 -q -o table | head
 
 # Arquivo CycloneDX para guardar junto com a release
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD":/out \
-  anchore/syft:latest learn-docker:1.2.0 -q -o cyclonedx-json=/out/sbom.cdx.json
+  anchore/syft:v1.57.2 learn-docker:1.2.0 -q -o cyclonedx-json=/out/sbom.cdx.json
 
 # Saiu um CVE novo? Escaneie o SBOM, sem precisar da imagem
-docker run --rm -v "$PWD":/out aquasec/trivy:latest sbom --severity HIGH,CRITICAL /out/sbom.cdx.json
+docker run --rm -v "$PWD":/out aquasec/trivy:0.77.0 sbom --severity HIGH,CRITICAL /out/sbom.cdx.json
 rm sbom.cdx.json
 ```
 
@@ -171,7 +171,7 @@ mkdir -p /tmp/cosign-lab && cd /tmp/cosign-lab
 export COSIGN_PASSWORD=curso      # senha da chave privada (só para o laboratório)
 
 # cosign via container, com acesso ao registry local
-alias cosign='docker run --rm --network host -e COSIGN_PASSWORD -v "$PWD":/work -w /work ghcr.io/sigstore/cosign/cosign:latest'
+alias cosign='docker run --rm --network host -e COSIGN_PASSWORD -v "$PWD":/work -w /work ghcr.io/sigstore/cosign/cosign:v3.1.6'
 
 cosign generate-key-pair          # gera cosign.key (privada) e cosign.pub (pública)
 
@@ -245,7 +245,7 @@ Um SHA não pode.
 Para verificar a assinatura de uma imagem publicada pelo CI deste repo (keyless, sem chave):
 
 ```bash
-docker run --rm ghcr.io/sigstore/cosign/cosign:latest verify \
+docker run --rm ghcr.io/sigstore/cosign/cosign:v3.1.6 verify \
   --certificate-identity-regexp '^https://github.com/tgmarinho/learn-docker/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   ghcr.io/tgmarinho/learn-docker:latest
