@@ -51,6 +51,7 @@ Resposta esperada:
 ```json
 {
   "app": "learn-docker",
+  "version": "dev",
   "message": "Olá do container! 🐳",
   "hostname": "954fc8470687",
   "storage": "memory",

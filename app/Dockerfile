@@ -10,7 +10,10 @@ RUN npm ci --omit=dev
 
 # ---------- Estágio 2: imagem final, enxuta ----------
 FROM node:24-alpine
-ENV NODE_ENV=production
+# Versão injetada no build: docker build --build-arg APP_VERSION=1.2.0 .
+ARG APP_VERSION=dev
+ENV NODE_ENV=production \
+    APP_VERSION=$APP_VERSION
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
