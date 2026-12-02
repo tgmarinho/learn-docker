@@ -1,0 +1,57 @@
+# Traefik como proxy reverso do cluster, descobrindo os serviços pelas labels do Swarm.
+#
+# Dentro do manager:
+#   docker network create --driver overlay --attachable public
+#   docker stack deploy -c /lab/exemplos/swarm/traefik.yaml proxy
+#
+# Teste (do seu computador):
+#   curl -H 'Host: app.localhost' localhost:8000
+#   abra http://localhost:8000/dashboard/ para ver o painel do Traefik
+services:
+  traefik:
+    image: traefik:v3.6.7
+    command:
+      - --providers.swarm.endpoint=unix:///var/run/docker.sock
+      - --providers.swarm.exposedByDefault=false
+      - --providers.swarm.network=public
+      - --entrypoints.web.address=:80
+      - --api.dashboard=true
+    ports:
+      - "80:80"
+    volumes:
+      # O Traefik lê a API do Swarm, então precisa rodar num manager.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - public
+    deploy:
+      placement:
+        constraints:
+          - node.role == manager
+      labels:
+        # Painel do Traefik em /dashboard/ (sem autenticação: só para o laboratório).
+        - traefik.enable=true
+        - traefik.http.routers.dashboard.rule=PathPrefix(`/api`) || PathPrefix(`/dashboard`)
+        - traefik.http.routers.dashboard.service=api@internal
+        # O provider do Swarm exige uma porta em todo service habilitado, mesmo sem uso.
+        - traefik.http.services.dummy.loadbalancer.server.port=9999
+
+  app:
+    image: ${APP_IMAGE:-ghcr.io/tgmarinho/learn-docker:latest}
+    environment:
+      APP_NAME: learn-docker-traefik
+    networks:
+      - public
+    deploy:
+      replicas: 3
+      # No Swarm, as labels do Traefik ficam em deploy.labels (labels do service).
+      labels:
+        - traefik.enable=true
+        - traefik.http.routers.app.rule=Host(`app.localhost`)
+        - traefik.http.routers.app.entrypoints=web
+        - traefik.http.services.app.loadbalancer.server.port=3000
+        - traefik.http.services.app.loadbalancer.healthcheck.path=/health
+        - traefik.http.services.app.loadbalancer.healthcheck.interval=5s
+
+networks:
+  public:
+    external: true
