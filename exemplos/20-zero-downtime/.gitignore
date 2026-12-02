@@ -1,0 +1,4 @@
+# Estado local gerado pelo deploy.sh
+.env
+.env.tmp
+caddy/

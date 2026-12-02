@@ -1,0 +1,18 @@
+# Uso: docker compose -f compose.yaml -f compose.prod.yaml up -d
+# Com -f explícito, o compose.override.yaml NÃO é carregado.
+services:
+  app:
+    image: ghcr.io/tgmarinho/learn-docker:latest
+    build: !reset null
+    develop: !reset null
+    environment:
+      APP_NAME: compose-avancado-prod
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+
+  db:
+    restart: always

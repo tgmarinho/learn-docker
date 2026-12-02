@@ -1,0 +1,6 @@
+# syntax=docker/dockerfile:1
+ARG NODE_MAJOR=24
+FROM node:${NODE_MAJOR}-alpine
+RUN echo "sem redeclarar: [${NODE_MAJOR}]"
+ARG NODE_MAJOR
+RUN echo "depois de redeclarar: [${NODE_MAJOR}]"

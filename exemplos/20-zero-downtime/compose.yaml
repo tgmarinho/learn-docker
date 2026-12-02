@@ -1,0 +1,46 @@
+# Laboratório do módulo 20: deploy blue-green sem downtime.
+#
+#   cliente -> proxy (Caddy) -> blue  (versão ativa)
+#                            -> green (próxima versão, sobe ao lado)
+#
+# Não rode "docker compose up" direto: use ./deploy.sh <versão>.
+name: zero-downtime
+
+x-app: &app
+  # A imagem de cada cor é learn-docker:<versão>, buildada pelo deploy.sh.
+  restart: unless-stopped
+  # Tempo que o Docker espera o SIGTERM terminar antes de mandar SIGKILL.
+  stop_grace_period: 30s
+  # Health check mais rápido que o do Dockerfile, para o deploy não demorar.
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+    interval: 2s
+    timeout: 2s
+    retries: 3
+    start_period: 10s
+    start_interval: 1s
+
+services:
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - "${PROXY_PORT:-8080}:80"
+    volumes:
+      # Monte a PASTA, não o arquivo: o deploy.sh troca o Caddyfile por um novo
+      # e um bind mount de arquivo continuaria apontando para o arquivo antigo.
+      - ./caddy:/etc/caddy
+    restart: unless-stopped
+
+  blue:
+    <<: *app
+    image: ${IMAGE:-learn-docker}:${BLUE_VERSION:-1.0.0}
+    environment:
+      APP_NAME: blue
+      FAIL_HEALTHCHECK: ${BLUE_FAIL:-false}
+
+  green:
+    <<: *app
+    image: ${IMAGE:-learn-docker}:${GREEN_VERSION:-1.0.0}
+    environment:
+      APP_NAME: green
+      FAIL_HEALTHCHECK: ${GREEN_FAIL:-false}

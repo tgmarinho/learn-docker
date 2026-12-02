@@ -1,0 +1,20 @@
+# syntax=docker/dockerfile:1
+# Variante 4: binário Go estático numa imagem vazia (scratch).
+# Build: docker build -f Dockerfile.scratch -t learn-docker:scratch go
+
+FROM golang:1.27-alpine AS build
+WORKDIR /src
+COPY go.mod ./
+COPY *.go ./
+# CGO_ENABLED=0: binário 100% estático, sem depender da libc.
+# -ldflags="-s -w": remove tabela de símbolos e debug (binário menor).
+RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /server .
+
+FROM scratch
+COPY --from=build /server /server
+# scratch não tem /etc/passwd: usamos um UID numérico sem privilégios.
+USER 65532:65532
+EXPOSE 3000
+HEALTHCHECK --interval=10s --timeout=3s --start-period=2s --retries=3 \
+  CMD ["/server", "healthcheck"]
+ENTRYPOINT ["/server"]

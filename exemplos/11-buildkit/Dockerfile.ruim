@@ -1,0 +1,7 @@
+FROM node:24-alpine as base
+ARG NPM_TOKEN
+ENV API_KEY=123
+WORKDIR app
+COPY . .
+RUN npm ci
+CMD node src/server.js

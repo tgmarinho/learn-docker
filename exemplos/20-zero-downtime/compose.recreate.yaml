@@ -1,0 +1,10 @@
+# Contraste: deploy "recreate" (para o antigo, sobe o novo) sem proxy.
+# Uso: VERSION=2.0.0 docker compose -f compose.recreate.yaml up -d
+name: recreate-demo
+
+services:
+  app:
+    image: ${IMAGE:-learn-docker}:${VERSION:-1.0.0}
+    ports:
+      - "${APP_PORT:-8081}:3000"
+    restart: unless-stopped

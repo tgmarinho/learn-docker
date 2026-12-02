@@ -1,0 +1,15 @@
+# Exemplo de "extends": herda a definição de um serviço de outro arquivo e sobrescreve campos.
+# Veja o resultado com: docker compose -f extends-exemplo.yaml config
+include:
+  - db.yaml   # o serviço herdado depende do db, então ele precisa existir aqui também
+
+services:
+  worker:
+    extends:
+      file: compose.yaml
+      service: app
+    command: ["node", "-e", "console.log('sou um worker que herdou a config da app')"]
+    ports: !reset []
+    develop: !reset null
+    healthcheck:
+      disable: true

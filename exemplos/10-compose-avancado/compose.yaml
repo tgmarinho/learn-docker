@@ -1,0 +1,62 @@
+# Módulo 10: Compose avançado.
+# Rode de dentro desta pasta. O compose.override.yaml é carregado automaticamente.
+name: compose-avancado
+
+# Arquivo incluído: traz o serviço db, o volume e os secrets do banco.
+include:
+  - db.yaml
+
+# Extension field (x-): o Compose ignora, mas serve de âncora YAML para reaproveitar blocos.
+x-restart: &restart
+  restart: unless-stopped
+
+x-healthcheck-http: &healthcheck-http
+  interval: 10s
+  timeout: 3s
+  retries: 3
+  start_period: 5s
+
+services:
+  app:
+    <<: *restart
+    build:
+      context: ../../app
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+    image: learn-docker:${APP_VERSION:-dev}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    env_file:
+      - app.env
+    environment:
+      # Em vez da senha em texto, a app lê a conexão de um arquivo montado pelo secret.
+      DATABASE_URL_FILE: /run/secrets/db_url
+    secrets:
+      - db_url
+    healthcheck:
+      <<: *healthcheck-http
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+    depends_on:
+      db:
+        condition: service_healthy
+        # Se o db for reiniciado por uma operação do Compose, a app reinicia junto.
+        restart: true
+    develop:
+      watch:
+        # Mudou algo em src/: copia para o container e reinicia o processo, sem rebuild.
+        - action: sync+restart
+          path: ../../app/src
+          target: /app/src
+        # Mudou dependências: rebuild da imagem.
+        - action: rebuild
+          path: ../../app/package.json
+
+  # Só sobe com --profile tools.
+  adminer:
+    <<: *restart
+    image: adminer:5
+    profiles: [tools]
+    ports:
+      - "${ADMINER_PORT:-8081}:8080"
+    depends_on:
+      - db

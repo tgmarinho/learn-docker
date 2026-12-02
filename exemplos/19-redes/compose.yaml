@@ -1,0 +1,46 @@
+# Laboratório do módulo 19: redes por camada.
+#   frontend: rede comum (tem saída para a internet)
+#   backend:  rede internal (sem saída para a internet e invisível para quem está só na frontend)
+# Suba com: docker compose up -d --wait
+name: redes-lab
+
+services:
+  app:
+    build: ../../app
+    image: learn-docker:redes-lab
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:3000"   # publicada só no loopback do host
+    environment:
+      DATABASE_URL: postgres://app:app@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    networks:
+      - backend
+
+  # Caixa de ferramentas de rede (dig, curl, tcpdump, nc...) só na frontend.
+  tools:
+    image: nicolaka/netshoot
+    command: sleep infinity
+    networks:
+      - frontend
+
+networks:
+  frontend:
+  backend:
+    internal: true

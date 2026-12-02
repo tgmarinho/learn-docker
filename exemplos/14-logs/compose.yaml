@@ -1,0 +1,40 @@
+# App + gerador de logs + Dozzle (visualizador de logs no navegador).
+# Suba com: docker compose up -d --build --wait
+# Abra: http://localhost:8080
+x-logging: &logging              # âncora YAML: a mesma política para todos
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    build: ../../app
+    image: learn-docker:logs
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    logging: *logging
+
+  # Simula tráfego: chama a app a cada 2 segundos e registra o resultado
+  trafego:
+    image: alpine:3.22
+    command: >
+      sh -c 'while true; do
+        wget -qO- http://app:3000/ | grep visits;
+        sleep 2;
+      done'
+    depends_on:
+      app:
+        condition: service_healthy
+    logging: *logging
+
+  dozzle:
+    image: amir20/dozzle:v11.6.0
+    ports:
+      - "${DOZZLE_PORT:-8080}:8080"
+    volumes:
+      # Somente leitura: o Dozzle só lê logs, não precisa controlar o daemon
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      DOZZLE_FILTER: "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:-14-logs}"
+    logging: *logging

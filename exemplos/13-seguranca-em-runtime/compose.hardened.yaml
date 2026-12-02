@@ -1,0 +1,67 @@
+# App + Postgres com o runtime endurecido.
+# Suba com: docker compose -f compose.hardened.yaml up -d --build --wait
+services:
+  app:
+    build: ../../app
+    image: learn-docker:hardened
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      APP_NAME: learn-docker-hardened
+      DATABASE_URL: postgres://app:app@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+    user: "1000:1000"            # o mesmo usuário "node" da imagem, explícito
+    read_only: true              # sistema de arquivos raiz somente leitura
+    tmpfs:
+      - /tmp:size=16m            # único lugar gravável, em memória
+    cap_drop:
+      - ALL                      # a app não precisa de nenhuma capability
+    security_opt:
+      - no-new-privileges:true   # bloqueia escalada via binários setuid
+    pids_limit: 100              # contém fork bombs
+    mem_limit: 256m
+    cpus: 0.5
+    ulimits:
+      nofile:
+        soft: 1024
+        hard: 1024
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - backend
+    user: postgres               # pula o passo do entrypoint que roda como root
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql      # socket e arquivo de lock do Postgres
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 200
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  db-data:
+
+networks:
+  backend:
