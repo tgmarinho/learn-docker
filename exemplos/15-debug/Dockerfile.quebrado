@@ -1,0 +1,15 @@
+# Dockerfile com um erro proposital para praticar debug de build.
+# Build: docker build -f ../exemplos/15-debug/Dockerfile.quebrado -t learn-docker:quebrado .
+# (rode a partir da pasta app/)
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+FROM node:24-alpine
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY src ./src
+# Erro: o arquivo de entrada não se chama index.js
+RUN node --check src/index.js
+CMD ["node", "src/server.js"]

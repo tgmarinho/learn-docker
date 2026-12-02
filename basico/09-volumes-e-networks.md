@@ -177,15 +177,11 @@ services:
 - `all predefined address pools have been fully subnetted`: muitas redes criadas.
   Limpe as que não estão em uso com `docker network prune`.
 
-## Fim do curso 🎉
+## Fim do nível básico 🎉
 
 Você saiu do "na minha máquina funciona" até uma imagem publicada por CI e rodando em produção com dados persistentes.
+Com isso você já consegue colocar uma aplicação pequena no ar com segurança razoável.
 
-Próximos passos sugeridos:
+No nível intermediário você vai aprofundar o dia a dia: Compose avançado, BuildKit, imagens mínimas, segurança em runtime, logs e debug.
 
-- Proxy reverso com HTTPS automático (Caddy ou Traefik).
-- Docker Compose `watch` para desenvolvimento (`docker compose watch`).
-- Scan de vulnerabilidades das imagens (`docker scout`, Trivy).
-- Orquestração com Kubernetes.
-
-⬅️ Anterior: [8. Deploy](08-deploy.md) · 🏠 [Início](../README.md)
+⬅️ Anterior: [8. Deploy](08-deploy.md) · ➡️ Próximo: [10. Compose avançado](../intermediario/10-compose-avancado.md)

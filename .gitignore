@@ -2,3 +2,10 @@ node_modules/
 .env
 .DS_Store
 *.tar.gz
+
+# Arquivos gerados pelos alunos nos módulos avançados
+exemplos/16-por-dentro/rootfs.tar
+exemplos/18-seguranca-kernel/default.json
+exemplos/18-seguranca-kernel/perfil-sem-chmod.json
+npmrc
+.npmrc

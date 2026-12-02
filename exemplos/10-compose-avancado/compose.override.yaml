@@ -1,0 +1,6 @@
+# Carregado automaticamente junto com o compose.yaml (só se você não usar -f).
+# Ideal para ajustes de desenvolvimento que não devem ir para produção.
+services:
+  app:
+    environment:
+      APP_NAME: compose-avancado-dev
