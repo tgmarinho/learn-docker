@@ -64,7 +64,9 @@ RUN npm ci --omit=dev
 
 # ---------- Estágio 2: imagem final, enxuta ----------
 FROM node:24-alpine
-ENV NODE_ENV=production
+ARG APP_VERSION=dev
+ENV NODE_ENV=production \
+    APP_VERSION=$APP_VERSION
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
@@ -83,6 +85,7 @@ CMD ["node", "src/server.js"]
 O que observar:
 
 - **Tag fixa** (`node:24-alpine`), nunca `latest`, para builds reproduzíveis.
+- **`ARG` + `ENV`**: a versão entra no build (`--build-arg APP_VERSION=1.2.0`) e fica disponível para a app em runtime.
 - **Imagem base `alpine`**: bem menor que a padrão (baseada em Debian).
 - **Manifests primeiro**, depois o código, para aproveitar o cache.
 - **`npm ci --omit=dev`**: instalação determinística, sem dependências de desenvolvimento.

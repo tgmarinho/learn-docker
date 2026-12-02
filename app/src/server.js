@@ -1,15 +1,34 @@
 // App de exemplo do curso: um contador de visitas.
 // Sem DATABASE_URL, guarda as visitas em memória (somem ao reiniciar o container).
 // Com DATABASE_URL, guarda no Postgres (sobrevivem ao reinício, se houver volume).
+//
+// Variáveis de ambiente:
+//   PORT               porta HTTP (padrão 3000)
+//   APP_NAME           nome exibido na resposta
+//   APP_VERSION        versão exibida na resposta (definida no build pelo ARG do Dockerfile)
+//   DATABASE_URL       string de conexão do Postgres
+//   DATABASE_URL_FILE  caminho de um arquivo com a string de conexão (Docker secrets)
+//   FAIL_HEALTHCHECK   "true" faz o /health responder 500 (simula uma release quebrada)
+const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const { Pool } = require('pg');
 
 const PORT = Number(process.env.PORT) || 3000;
 const APP_NAME = process.env.APP_NAME || 'learn-docker';
-const pool = process.env.DATABASE_URL
-  ? new Pool({ connectionString: process.env.DATABASE_URL })
-  : null;
+const APP_VERSION = process.env.APP_VERSION || 'dev';
+const FAIL_HEALTHCHECK = process.env.FAIL_HEALTHCHECK === 'true';
+
+// Secrets (Swarm, Compose, Kubernetes) chegam como arquivos, não como variáveis.
+function readDatabaseUrl() {
+  if (process.env.DATABASE_URL_FILE) {
+    return fs.readFileSync(process.env.DATABASE_URL_FILE, 'utf8').trim();
+  }
+  return process.env.DATABASE_URL;
+}
+
+const databaseUrl = readDatabaseUrl();
+const pool = databaseUrl ? new Pool({ connectionString: databaseUrl }) : null;
 
 let memoryVisits = 0;
 
@@ -47,6 +66,7 @@ function sendJson(res, status, body) {
 const server = http.createServer(async (req, res) => {
   try {
     if (req.url === '/health') {
+      if (FAIL_HEALTHCHECK) return sendJson(res, 500, { status: 'unhealthy' });
       if (pool) await pool.query('SELECT 1');
       return sendJson(res, 200, { status: 'ok' });
     }
@@ -55,6 +75,7 @@ const server = http.createServer(async (req, res) => {
       const visits = await registerVisit();
       return sendJson(res, 200, {
         app: APP_NAME,
+        version: APP_VERSION,
         message: 'Olá do container! 🐳',
         hostname: os.hostname(),
         storage: pool ? 'postgres' : 'memory',
